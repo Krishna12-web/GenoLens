@@ -1,0 +1,95 @@
+{
+  "n_train": 1352804,
+  "n_test": 374833,
+  "roc_auc": 0.9896876030501554,
+  "pr_auc": 0.9566428216446189,
+  "roc_auc_consequence_only_baseline": 0.9826953180191615,
+  "roc_auc_missense": 0.727987461377678,
+  "by_consequence": [
+    {
+      "consequence": "intron_variant",
+      "n": 117440,
+      "pathogenic_fraction": 0.008,
+      "roc_auc": 0.6940615688873277
+    },
+    {
+      "consequence": "synonymous_variant",
+      "n": 111273,
+      "pathogenic_fraction": 0.001,
+      "roc_auc": 0.6026815752680349
+    },
+    {
+      "consequence": "missense_variant",
+      "n": 42461,
+      "pathogenic_fraction": 0.273,
+      "roc_auc": 0.727987461377678
+    },
+    {
+      "consequence": "frameshift_variant",
+      "n": 30953,
+      "pathogenic_fraction": 0.994,
+      "roc_auc": 0.6229770657816073
+    },
+    {
+      "consequence": "non-coding_transcript_variant",
+      "n": 26855,
+      "pathogenic_fraction": 0.007,
+      "roc_auc": 0.8634792045371497
+    },
+    {
+      "consequence": "nonsense",
+      "n": 19391,
+      "pathogenic_fraction": 0.989,
+      "roc_auc": 0.7063872233702982
+    },
+    {
+      "consequence": "3_prime_UTR_variant",
+      "n": 6129,
+      "pathogenic_fraction": 0.003,
+      "roc_auc": 0.8990828971045314
+    },
+    {
+      "consequence": "splice_donor_variant",
+      "n": 5933,
+      "pathogenic_fraction": 0.974,
+      "roc_auc": 0.8593848747752878
+    },
+    {
+      "consequence": "5_prime_UTR_variant",
+      "n": 5363,
+      "pathogenic_fraction": 0.011,
+      "roc_auc": 0.7793758803340805
+    },
+    {
+      "consequence": "splice_acceptor_variant",
+      "n": 4839,
+      "pathogenic_fraction": 0.975,
+      "roc_auc": 0.8393586211768029
+    },
+    {
+      "consequence": "unknown",
+      "n": 2436,
+      "pathogenic_fraction": 0.222,
+      "roc_auc": 0.8848097191266052
+    },
+    {
+      "consequence": "initiator_codon_variant",
+      "n": 524,
+      "pathogenic_fraction": 0.876,
+      "roc_auc": 0.7931456343221048
+    },
+    {
+      "consequence": "inframe_deletion",
+      "n": 479,
+      "pathogenic_fraction": 0.524,
+      "roc_auc": 0.6355105892220592
+    },
+    {
+      "consequence": "inframe_insertion",
+      "n": 210,
+      "pathogenic_fraction": 0.319,
+      "roc_auc": 0.6770170128379084
+    }
+  ],
+  "split": "held-out genes"
+}
