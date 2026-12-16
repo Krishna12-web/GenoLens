@@ -39,6 +39,17 @@ Prints held-out ROC AUC and PR AUC, compared with a consequence-only baseline, a
 
 Open http://localhost:8000. The Home page shows your real model metrics from step 2, and the Variant scoring tab repeats them.
 
+The frontend is written in React. Its source is in `frontend/src`, and the
+production build is written to `static` for FastAPI to serve:
+
+    cd frontend
+    npm install
+    npm run build
+
+For frontend development, run `npm run dev` in `frontend` while the FastAPI
+server is running on port 8000. The Vite development server proxies `/api`
+requests to FastAPI.
+
 To try Variant scoring with real records, make a small demo file from the ClinVar download and upload it:
 
     python make_demo_vcf.py
@@ -89,7 +100,8 @@ Variants: consequence and frequency are read from ClinVar tags (MC, AF_ESP, AF_E
 ## Files
 
     app.py, biomarker.py, variants.py, report.py, train_variant_model.py, geo_import.py
-    static/            interface, privacy.html, terms.html
+    frontend/          React source, package manifest and Vite configuration
+    static/            production React build, privacy.html, terms.html
     pipeline/          run_pipeline.sh, make_samplesheet.py
     run_real_data.py, verify_biomarker_real.py     real-data runner and the real PBMC check
     make_demo_vcf.py                               small VCF of real ClinVar records for demos

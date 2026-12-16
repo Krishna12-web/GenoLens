@@ -1,0 +1,15 @@
+.venv/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+*.pyo
+*.part
+.env
+clinvar.vcf.gz
+data/
+pipeline/results/
+pipeline/results_test/
+pipeline/annotation_cache/
+pipeline/for_app/
+pipeline/samplesheet.csv
