@@ -57,6 +57,8 @@ requests to FastAPI. The production build uses external `static/app.js` and
 
 Point your domain's DNS records at the server, install Docker Compose, then:
 
+See [DEPLOY.md](DEPLOY.md) for the full server setup and launch checklist.
+
     Copy-Item .env.example .env
 
 Edit `.env` and set `DOMAIN` to your real hostname. Start the app and Caddy:
@@ -125,7 +127,9 @@ MIME types, the `/privacy` and `/terms` shortcuts, and HTTP-to-HTTPS redirects.
 Replace every `[PLACEHOLDER]` in the legal pages (operator name, contact email,
 log retention period, jurisdiction, date) and have them reviewed against the
 law where you operate (for India, the DPDP Act 2023). They are a working draft,
-not legal advice.
+not legal advice. The access-log retention period still needs confirmation
+from the hosting provider, so the launch checker will continue to fail until
+that value is set. Do not launch before an independent legal review.
 
 ## Input rules
 
@@ -144,8 +148,11 @@ Variants: consequence and frequency are read from ClinVar tags (MC, AF_ESP, AF_E
 ## Files
 
     app.py, biomarker.py, variants.py, report.py, train_variant_model.py
+    geo_import.py, run_real_data.py, verify_biomarker_real.py, make_demo_vcf.py
+    selftest.py, REPORT.md, DEPLOY.md
     frontend/          React source, public icons, package manifest and Vite configuration
     static/            production app.js/app.css, legal pages, icons, robots.txt
+    pipeline/          nf-core/sarek FASTQ-to-VCF wrapper and samplesheet builder
     Dockerfile         multi-stage React build and non-root Python runtime
     docker-compose.yml Caddy HTTPS reverse proxy and configurable app limits
     Caddyfile          automatic HTTPS configuration
