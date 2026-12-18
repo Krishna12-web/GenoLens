@@ -279,6 +279,16 @@ label {
   margin-bottom: 4px;
 }
 
+.consent {
+  margin-top: 16px;
+  font-weight: 400;
+}
+
+.volcano-chart {
+  width: 100%;
+  max-width: 640px;
+}
+
 .hint,
 .note {
   color: var(--muted);

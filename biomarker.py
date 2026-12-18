@@ -1,5 +1,6 @@
 """Biomarker discovery: differential expression plus cross-validated sparse classifier."""
 import io
+import os
 import warnings
 import numpy as np
 import pandas as pd
@@ -21,6 +22,20 @@ class InputError(ValueError):
     pass
 
 
+def _positive_limit(name, default):
+    try:
+        value = int(os.environ.get(name, default))
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a positive integer.") from exc
+    if value < 1:
+        raise RuntimeError(f"{name} must be a positive integer.")
+    return value
+
+
+MAX_SAMPLES = _positive_limit("MAX_SAMPLES", 2000)
+MAX_GENES = _positive_limit("MAX_GENES", 80000)
+
+
 def _read(b, **kw):
     try:
         return pd.read_csv(io.BytesIO(b), sep=None, engine="python", **kw)
@@ -28,9 +43,11 @@ def _read(b, **kw):
         raise InputError(f"Could not read the file as CSV or TSV: {e}")
 
 
-def load_inputs(expr_bytes, labels_bytes):
+def load_inputs(expr_bytes, labels_bytes, max_samples=MAX_SAMPLES, max_genes=MAX_GENES):
     expr = _read(expr_bytes, index_col=0)
     lab = _read(labels_bytes)
+    if expr.shape[0] > max_genes:
+        raise InputError(f"Expression matrix exceeds the limit of {max_genes} genes.")
     if lab.shape[1] < 2:
         raise InputError("The labels file needs two columns: sample and label.")
     lab = lab.iloc[:, :2]
@@ -41,6 +58,8 @@ def load_inputs(expr_bytes, labels_bytes):
     expr.columns = expr.columns.astype(str).str.strip()
     expr.index = expr.index.astype(str).str.strip()
     shared = [c for c in expr.columns if c in lab.index]
+    if len(shared) > max_samples:
+        raise InputError(f"Analysis exceeds the limit of {max_samples} samples.")
     if len(shared) < 6:
         raise InputError(
             f"Only {len(shared)} sample names match between the expression columns and the labels file. "
@@ -129,8 +148,10 @@ def classifier(expr, y, classes):
             "n_genes_selected": len(final)}
 
 
-def analyze(expr_bytes, labels_bytes):
-    expr, y, classes = load_inputs(expr_bytes, labels_bytes)
+def analyze(expr_bytes, labels_bytes, max_samples=MAX_SAMPLES, max_genes=MAX_GENES):
+    expr, y, classes = load_inputs(
+        expr_bytes, labels_bytes, max_samples=max_samples, max_genes=max_genes
+    )
     expr, notes = clean(expr)
     if expr.shape[0] < 10:
         raise InputError("Fewer than 10 usable genes remain after cleaning.")

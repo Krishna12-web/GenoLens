@@ -71,7 +71,7 @@ function Volcano({ points }) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      style={{ width: "100%", maxWidth: width }}
+      className="volcano-chart"
     >
       <line
         x1={margin.l}
@@ -332,7 +332,10 @@ function ReportPanel({ variants, logActivity }) {
       const response = await fetch("/api/variants/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ variants }),
+        body: JSON.stringify({
+          variants,
+          research_confirmation: checked,
+        }),
       });
       let json = {};
       try {
@@ -363,16 +366,18 @@ function ReportPanel({ variants, logActivity }) {
   return (
     <div className="card">
       <h2>Plain-language report</h2>
-      <label style={{ fontWeight: 400 }}>
+      <label className="consent">
         <input
           type="checkbox"
           id="repOk"
           checked={checked}
           onChange={(event) => setChecked(event.target.checked)}
         />{" "}
-        I understand that the top {variants.length} rows above (position,
-        alleles, gene, consequence, score) will be sent to the Anthropic API to
-        write this report. My uploaded file is not sent.
+        I confirm this is for research only, is not medical advice, and includes
+        no identifiable personal data. I also understand that the top{" "}
+        {variants.length} rows above (position, alleles, gene, consequence,
+        score) will be sent to the Anthropic API to write this report. My
+        uploaded file is not sent.
       </label>
       <button className="run" disabled={running} onClick={generateReport}>
         {running ? "Running" : "Generate plain-language report"}
@@ -449,6 +454,7 @@ function BiomarkerSection({ logActivity }) {
   const expressionRef = useRef(null);
   const labelsRef = useRef(null);
   const [running, setRunning] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
@@ -461,9 +467,13 @@ function BiomarkerSection({ logActivity }) {
       if (!expression || !labels) {
         throw new Error("Choose both files.");
       }
+      if (!confirmed) {
+        throw new Error("Confirm the research-use and privacy conditions first.");
+      }
       const formData = new FormData();
       formData.append("expression", expression);
       formData.append("labels", labels);
+      formData.append("research_confirmation", "true");
       const response = await post("/api/biomarkers", formData);
       setResult(response);
       logActivity(
@@ -515,7 +525,16 @@ function BiomarkerSection({ logActivity }) {
             </p>
           </div>
         </div>
-        <button className="run" disabled={running} onClick={runAnalysis}>
+        <label className="consent">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(event) => setConfirmed(event.target.checked)}
+          />{" "}
+          I confirm this is for research only, is not medical advice, and these
+          files contain no identifiable personal data.
+        </label>
+        <button className="run" disabled={running || !confirmed} onClick={runAnalysis}>
           {running ? "Running" : "Run analysis"}
         </button>
         {error && <div className="err">{error}</div>}
@@ -528,6 +547,7 @@ function BiomarkerSection({ logActivity }) {
 function VariantSection({ modelInfo, modelError, reportEnabled, logActivity }) {
   const vcfRef = useRef(null);
   const [running, setRunning] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
@@ -539,8 +559,12 @@ function VariantSection({ modelInfo, modelError, reportEnabled, logActivity }) {
       if (!file) {
         throw new Error("Choose a VCF file.");
       }
+      if (!confirmed) {
+        throw new Error("Confirm the research-use and privacy conditions first.");
+      }
       const formData = new FormData();
       formData.append("vcf", file);
+      formData.append("research_confirmation", "true");
       const response = await post("/api/variants/score", formData);
       setResult(response);
       logActivity(
@@ -577,7 +601,16 @@ function VariantSection({ modelInfo, modelError, reportEnabled, logActivity }) {
           VEP (CSQ) and SnpEff (ANN) output is also read. Variants without a
           consequence are still scored but less reliably, and are flagged.
         </p>
-        <button className="run" disabled={running} onClick={runAnalysis}>
+        <label className="consent">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(event) => setConfirmed(event.target.checked)}
+          />{" "}
+          I confirm this is for research only, is not medical advice, and this
+          file contains no identifiable personal data.
+        </label>
+        <button className="run" disabled={running || !confirmed} onClick={runAnalysis}>
           {running ? "Running" : "Score variants"}
         </button>
         {error && <div className="err">{error}</div>}
@@ -737,8 +770,8 @@ function App() {
               data.
             </p>
           </div>
-          <a href="/privacy.html">Privacy policy</a>
-          <a href="/terms.html">Terms of use</a>
+          <a href="/privacy">Privacy policy</a>
+          <a href="/terms">Terms of use</a>
         </div>
       </aside>
 
@@ -878,8 +911,8 @@ function App() {
         </div>
 
         <div className="page-foot">
-          <a href="/privacy.html">Privacy policy</a>
-          <a href="/terms.html">Terms of use</a>
+          <a href="/privacy">Privacy policy</a>
+          <a href="/terms">Terms of use</a>
           <br />
           Research use only. Not validated for diagnosis. Do not upload
           identifiable patient data.

@@ -23,9 +23,11 @@ Each step is reported as OK, FAILED or SKIPPED, and a failing step does not stop
 
     python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
     pip install -r requirements.txt
-    python selftest.py
+    python -m unittest discover -s tests -v
 
-Expect `ALL TESTS PASSED`. This uses generated data only to prove the code runs. It says nothing about science.
+The tests cover API security headers, hidden docs, rate/concurrency limits,
+consent validation, and expression input caps. They do not validate scientific
+performance.
 
 ### 2. Train the variant model on real ClinVar (10 to 30 minutes, about 180 MB download)
 
@@ -43,12 +45,47 @@ The frontend is written in React. Its source is in `frontend/src`, and the
 production build is written to `static` for FastAPI to serve:
 
     cd frontend
-    npm install
+    npm ci
     npm run build
 
 For frontend development, run `npm run dev` in `frontend` while the FastAPI
 server is running on port 8000. The Vite development server proxies `/api`
-requests to FastAPI.
+requests to FastAPI. The production build uses external `static/app.js` and
+`static/app.css` files so the deployed content policy does not need inline code.
+
+### Production deployment with HTTPS
+
+Point your domain's DNS records at the server, install Docker Compose, then:
+
+    Copy-Item .env.example .env
+
+Edit `.env` and set `DOMAIN` to your real hostname. Start the app and Caddy:
+
+    docker compose up --build -d
+    docker compose logs -f
+
+Caddy obtains and renews the HTTPS certificate automatically. The application
+container is only reachable through Caddy, listens with one worker so the
+in-memory limits are shared across requests, and is not published directly to
+the host. Open `https://your-domain.com`. Stop the deployment with
+`docker compose down`.
+
+The security limits can be adjusted in `.env`:
+
+| Variable | Default | Meaning |
+| --- | ---: | --- |
+| `RATE_LIMIT_REQUESTS` | 20 | Analysis/report requests per address per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | 3600 | Rate-limit window in seconds |
+| `MAX_CONCURRENT_ANALYSES` | 2 | Analysis/report requests running at once |
+| `MAX_UPLOAD_MB` | 50 | Maximum size of each uploaded file |
+| `MAX_SAMPLES` | 2000 | Maximum matched samples in an expression analysis |
+| `MAX_GENES` | 80000 | Maximum input genes in an expression matrix |
+
+These in-memory request limits apply per server process. Keep one worker per
+instance, as the provided Compose setup does; multi-instance deployments need
+a shared rate-limit and concurrency store. Analysis and report requests require
+an explicit research-use, no-medical-advice, and no-identifiable-data
+confirmation in both the UI and API.
 
 To try Variant scoring with real records, make a small demo file from the ClinVar download and upload it:
 
@@ -81,7 +118,14 @@ Annotated VCFs are copied to `pipeline/for_app/`. Upload them on the Variant sco
 
     python check_launch.py --domain your-domain.com
 
-It fails until all of these are true: privacy and terms pages exist and are linked, every `[PLACEHOLDER]` in them is replaced (operator name, contact email, log retention period, jurisdiction, date), favicon present, no "made with AI" tag, and your custom domain answers over HTTPS with a valid certificate. Have the privacy and terms text reviewed against the law where you operate (for India, the DPDP Act 2023) before launch. They are a working draft, not legal advice.
+The checker verifies local privacy/terms content, placeholders, linked pages,
+icons, metadata, robots.txt, and the absence of inline scripts/styles. With a
+domain it also checks HTTPS, security headers, hidden API docs, JavaScript/CSS
+MIME types, the `/privacy` and `/terms` shortcuts, and HTTP-to-HTTPS redirects.
+Replace every `[PLACEHOLDER]` in the legal pages (operator name, contact email,
+log retention period, jurisdiction, date) and have them reviewed against the
+law where you operate (for India, the DPDP Act 2023). They are a working draft,
+not legal advice.
 
 ## Input rules
 
@@ -92,18 +136,19 @@ Variants: consequence and frequency are read from ClinVar tags (MC, AF_ESP, AF_E
 ## Known limits
 
 - AI reports can contain mistakes even with the safeguards. They restate the table in plain words and are labelled as AI written. Read them as a convenience, not as evidence.
-- Research use only. Not validated for diagnosis. No login, no stored uploads, 200 MB per file, 50,000 variants per VCF.
+- Research use only. Not validated for diagnosis. No login or stored uploads. Default upload limit is 50 MB per file, with 50,000 variants per VCF.
 - The variant model uses consequence and population frequency only, so it separates missense variants poorly. Conservation and structure scores are the next accuracy step.
 - Analyses run while the request waits. That is fine for small files; large jobs need a job queue.
 - Multi-allelic indels in VEP output are matched loosely.
 
 ## Files
 
-    app.py, biomarker.py, variants.py, report.py, train_variant_model.py, geo_import.py
-    frontend/          React source, package manifest and Vite configuration
-    static/            production React build, privacy.html, terms.html
-    pipeline/          run_pipeline.sh, make_samplesheet.py
-    run_real_data.py, verify_biomarker_real.py     real-data runner and the real PBMC check
-    make_demo_vcf.py                               small VCF of real ClinVar records for demos
-    REPORT.md                                      project report with the real results
-    selftest.py, check_launch.py, requirements.txt
+    app.py, biomarker.py, variants.py, report.py, train_variant_model.py
+    frontend/          React source, public icons, package manifest and Vite configuration
+    static/            production app.js/app.css, legal pages, icons, robots.txt
+    Dockerfile         multi-stage React build and non-root Python runtime
+    docker-compose.yml Caddy HTTPS reverse proxy and configurable app limits
+    Caddyfile          automatic HTTPS configuration
+    check_launch.py    local and deployed security checks
+    tests/             focused security and input-limit tests
+    requirements.txt, README.md, .env.example
